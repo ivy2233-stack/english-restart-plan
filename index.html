@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>7日英语重启计划生成器</title>
+  <style>
+    :root {
+      --cream: #fffaf5;
+      --milk: #fffdfb;
+      --pink: #f8c9db;
+      --pink-deep: #eb8fb1;
+      --pink-strong: #db6a98;
+      --lavender: #d8cbff;
+      --lavender-soft: #f0ebff;
+      --butter: #ffe8c7;
+      --text: #5e5366;
+      --text-soft: #8f8498;
+      --line: rgba(225, 198, 222, 0.5);
+      --white-card: rgba(255, 255, 255, 0.84);
+      --shadow-main: 0 24px 48px rgba(228, 161, 191, 0.16);
+      --shadow-soft: 0 14px 28px rgba(199, 180, 232, 0.16);
+      --radius-xl: 30px;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% 10%, rgba(255, 218, 229, 0.95), transparent 25%),
+        radial-gradient(circle at 92% 8%, rgba(225, 215, 255, 0.8), transparent 24%),
+        radial-gradient(circle at 80% 80%, rgba(255, 235, 210, 0.55), transparent 18%),
+        linear-gradient(180deg, #fffaf5 0%, #fffdfc 48%, #fff8fb 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 220px;
+      height: 220px;
+      border-radius: 999px;
+      filter: blur(6px);
+      opacity: 0.35;
+      z-index: -1;
+    }
+
+    body::before {
+      left: -60px;
+      bottom: 120px;
+      background: rgba(248, 201, 219, 0.9);
+    }
+
+    body::after {
+      right: -70px;
+      top: 160px;
+      background: rgba(216, 203, 255, 0.92);
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 24px 0 56px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 38px;
+      border-radius: 36px;
+      background:
+        linear-gradient(145deg, rgba(255, 250, 246, 0.95), rgba(255, 240, 246, 0.94) 52%, rgba(244, 239, 255, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: var(--shadow-main);
+      margin-bottom: 24px;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 180px;
+      height: 180px;
+      background: rgba(255, 220, 230, 0.55);
+      top: -38px;
+      right: -28px;
+    }
+
+    .hero::after {
+      width: 140px;
+      height: 140px;
+      background: rgba(224, 214, 255, 0.52);
+      left: -24px;
+      bottom: -34px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(248, 201, 219, 0.72);
+      color: var(--pink-strong);
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 5vw, 50px);
+      line-height: 1.12;
+      letter-spacing: 0.03em;
+    }
+
+    .hero-text {
+      max-width: 700px;
+      margin-top: 16px;
+      line-height: 1.95;
+      font-size: 16px;
+      color: var(--text-soft);
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      border-radius: var(--radius-xl);
+      background: var(--white-card);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(10px);
+    }
+
+    .form-card {
+      position: sticky;
+      top: 18px;
+      padding: 24px;
+    }
+
+    .result-card {
+      padding: 26px;
+      min-height: 760px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .section-note {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: 0.2s ease;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: rgba(235, 143, 177, 0.78);
+      box-shadow: 0 0 0 4px rgba(235, 143, 177, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .button-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    .primary-btn {
+      flex: 1 1 100%;
+      color: white;
+      background: linear-gradient(135deg, var(--pink-deep), #f7a9c6);
+      box-shadow: 0 16px 30px rgba(235, 143, 177, 0.26);
+    }
+
+    .sub-btn {
+      flex: 1 1 calc(50% - 6px);
+      color: var(--pink-strong);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(241, 188, 209, 0.72);
+    }
+
+    .sub-btn:disabled {
+      opacity: 0.56;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .mini-tip {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(255, 246, 248, 0.95), rgba(245, 240, 255, 0.96));
+      border: 1px solid rgba(247, 210, 225, 0.85);
+    }
+
+    .mini-tip strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .mini-tip p {
+      margin: 0;
+      line-height: 1.9;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      min-height: 670px;
+      text-align: center;
+      padding: 28px;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(180deg, rgba(255, 251, 248, 0.88), rgba(248, 243, 255, 0.78));
+      border: 1px dashed rgba(218, 194, 230, 0.88);
+    }
+
+    .empty-icon {
+      width: 86px;
+      height: 86px;
+      margin: 0 auto 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(249, 205, 221, 0.92), rgba(218, 203, 255, 0.92));
+      box-shadow: var(--shadow-soft);
+      font-size: 34px;
+    }
+
+    .empty h3 {
+      margin: 0 0 12px;
+      font-size: 24px;
+    }
+
+    .empty p {
+      margin: 0;
+      max-width: 430px;
+      line-height: 1.95;
+      color: var(--text-soft);
+    }
+
+    .analysis {
+      padding: 22px;
+      margin-bottom: 22px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, rgba(255, 243, 247, 0.97), rgba(244, 239, 255, 0.97));
+      border: 1px solid rgba(248, 212, 225, 0.92);
+    }
+
+    .analysis-badge {
+      display: inline-block;
+      padding: 7px 12px;
+      margin-bottom: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--pink-strong);
+      font-size: 13px;
+    }
+
+    .analysis p {
+      margin: 0;
+      line-height: 1.95;
+    }
+
+    .plan-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .plan-card {
+      padding: 20px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.93);
+      border: 1px solid rgba(243, 222, 240, 0.96);
+      box-shadow: 0 12px 24px rgba(216, 189, 226, 0.14);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .plan-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 32px rgba(216, 189, 226, 0.2);
+    }
+
+    .plan-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .day-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: white;
+      font-size: 13px;
+      background: linear-gradient(135deg, var(--pink-deep), var(--lavender));
+    }
+
+    .duration-tag {
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(245, 240, 255, 0.94);
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .part {
+      margin-bottom: 12px;
+    }
+
+    .part:last-child {
+      margin-bottom: 0;
+    }
+
+    .part strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--pink-strong);
+      font-size: 14px;
+    }
+
+    .part p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.85;
+    }
+
+    .goal-text,
+    .reminder-text {
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .task-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .task-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255, 246, 249, 0.96), rgba(246, 241, 255, 0.96));
+      line-height: 1.6;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .task-dot {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      border-radius: 999px;
+      display: inline-grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--pink-deep), var(--lavender));
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .plan-card .part.tasks-block {
+      margin-bottom: 14px;
+    }
+
+    .footer-note {
+      margin-top: 20px;
+      text-align: center;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    @media (max-width: 980px) {
+      .main {
+        grid-template-columns: 1fr;
+      }
+
+      .form-card {
+        position: static;
+      }
+
+      .plan-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        width: min(100% - 18px, 1180px);
+        padding-top: 16px;
+      }
+
+      .hero,
+      .form-card,
+      .result-card {
+        padding: 20px;
+      }
+
+      .sub-btn {
+        flex-basis: 100%;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div class="tag">温柔学习感 · 奶油色计划页</div>
+      <h1>7日英语重启计划生成器</h1>
+      <div class="hero-text">
+        英语状态差一点也没关系，很多时候不是你不够努力，只是太久没找到适合自己的开始方式。
+        把下面的小问题填完，我会根据你的备考目标、时间和困扰，给你做一份更贴近当下状态的 7 天计划，
+        让你先把节奏慢慢找回来。
+      </div>
+    </section>
+
+    <main class="main">
+      <section class="card form-card">
+        <div class="section-head">
+          <h2>先了解一下你</h2>
+          <span class="section-note">不用登录，直接生成</span>
+        </div>
+
+        <form id="planForm">
+          <div class="field">
+            <label for="nickname">怎么称呼你呀</label>
+            <input id="nickname" type="text" maxlength="20" placeholder="可以写昵称，也可以留空">
+          </div>
+
+          <div class="field">
+            <label for="examType">1. 目标考试</label>
+            <select id="examType">
+              <option value="考研英语">考研英语</option>
+              <option value="四六级">四六级</option>
+              <option value="雅思">雅思</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="examTime">2. 距离考试时间</label>
+            <select id="examTime">
+              <option value="1个月内">1个月内</option>
+              <option value="1-3个月">1-3个月</option>
+              <option value="3-6个月">3-6个月</option>
+              <option value="半年以上">半年以上</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="studyTime">3. 每天可学习时长</label>
+            <select id="studyTime">
+              <option value="30分钟以内">30分钟以内</option>
+              <option value="30-60分钟">30-60分钟</option>
+              <option value="1-2小时">1-2小时</option>
+              <option value="2小时以上">2小时以上</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="level">4. 当前英语基础</label>
+            <select id="level">
+              <option value="很差">很差</option>
+              <option value="一般">一般</option>
+              <option value="还可以">还可以</option>
+              <option value="基础不错">基础不错</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="painPoint">5. 当前最大困扰</label>
+            <select id="painPoint">
+              <option value="背单词太痛苦">背单词太痛苦</option>
+              <option value="阅读看不懂">阅读看不懂</option>
+              <option value="长难句困难">长难句困难</option>
+              <option value="写作不会">写作不会</option>
+              <option value="总拖延学不进去">总拖延学不进去</option>
+            </select>
+          </div>
+
+          <div class="button-stack">
+            <button type="submit" class="primary-btn">生成我的7日计划</button>
+            <button type="button" id="regenBtn" class="sub-btn" disabled>重新生成</button>
+            <button type="button" id="copyBtn" class="sub-btn" disabled>一键复制结果</button>
+          </div>
+        </form>
+
+        <div class="mini-tip">
+          <strong>给你的提醒</strong>
+          <p>这份计划不是用来逼自己一口气变厉害的，而是帮你把学习重新启动起来。先完成一点点，也很好。</p>
+        </div>
+      </section>
+
+      <section class="card result-card">
+        <div class="section-head">
+          <h2 id="resultTitle">你的专属7日计划</h2>
+          <span class="section-note" id="statusText">先填写左侧内容，再点击生成</span>
+        </div>
+
+        <div id="resultArea" class="empty">
+          <div>
+            <div class="empty-icon">✿</div>
+            <h3>这里会出现你的专属安排</h3>
+            <p>生成后会包含一段温柔分析、Day1 到 Day7 的计划卡片，以及适合坚持下去的小鼓励。</p>
+          </div>
+        </div>
+
+        <div class="footer-note">把要求放低一点，把开始变简单一点，很多事情就会慢慢动起来。</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById("planForm");
+    const resultArea = document.getElementById("resultArea");
+    const statusText = document.getElementById("statusText");
+    const resultTitle = document.getElementById("resultTitle");
+    const regenBtn = document.getElementById("regenBtn");
+    const copyBtn = document.getElementById("copyBtn");
+
+    const lastPlan = {
+      text: ""
+    };
+
+    const levelText = {
+      "很差": "你现在最需要的，不是一下子把强度拉满，而是先找回一点“我也可以继续学”的感觉。",
+      "一般": "其实你不是没有基础，只是状态有点散，所以更适合先用轻一点的节奏重新进入学习。",
+      "还可以": "你已经有一些底子了，这次更重要的是把零散学习慢慢变成持续学习。",
+      "基础不错": "你的基础已经是优势了，现在更适合做更有针对性的安排，让努力更有效。"
+    };
+
+    const examText = {
+      "考研英语": "这类备考里，阅读理解和长难句会比较关键，所以计划会更偏向读懂和拆句。",
+      "四六级": "这类备考需要把词汇、阅读和基础输出稳稳接起来，所以节奏会比较均衡。",
+      "雅思": "这类备考更看重输入和表达并行，计划会照顾到阅读、词汇和写作表达的连接。",
+      "其他": "这次会先按照通用提分思路来安排，先让基础能力和学习手感一起回来。"
+    };
+
+    const timeText = {
+      "1个月内": "距离考试已经比较近了，所以这 7 天会尽量聚焦重点，不让任务铺得太散。",
+      "1-3个月": "这个时间段很适合把状态重新拉回来，只要稳住节奏，后面会越来越顺。",
+      "3-6个月": "你的时间还算充足，可以先把方法和基本功练得扎实一点。",
+      "半年以上": "时间上不用太急，先建立能坚持下去的节奏，反而更重要。"
+    };
+
+    const painText = {
+      "背单词太痛苦": {
+        summary: "先不要逼自己背很多难词，这 7 天以少量背词、反复复习和轻阅读为主，让记单词这件事没那么累。",
+        goals: [
+          "先把背词这件事做轻一点",
+          "开始形成当天背当天复习",
+          "背词时顺手带一点阅读",
+          "学会从例句里记词",
+          "把昨天背过的词再捡回来",
+          "做一次小回顾，不让单词散掉",
+          "把这周见过的词串起来"
+        ],
+        reminders: [
+          "今天只求看熟，不求一次全记住。",
+          "背词卡住时，先读例句再回来。",
+          "读不懂没关系，先抓住认识的词。",
+          "会认比会默写更重要，先放轻松。",
+          "复习做到了，今天就没有白学。",
+          "记住一点点，也是在往前走。",
+          "这一周先求不断线，不求很满。 "
+        ],
+        tasks: [
+          ["背20个高频单词", "读20个单词的发音", "整理3个总记不住的词", "复习昨天的10个词"],
+          ["背15个新单词", "看5个单词例句", "做1篇短阅读", "圈出3个认识的词组"],
+          ["背20个单词", "复习前两天的20个词", "读1篇短阅读", "写下3个新词中文意思"],
+          ["背15个单词", "抄5个带新词的例句", "复习昨天的10个词", "读句子时大声读一遍"],
+          ["背20个单词", "做1篇短阅读", "整理3个不会的词", "复习前4天错过的词"],
+          ["复习本周30个单词", "看6个例句", "做1篇轻阅读", "写3个你能用上的词组"],
+          ["复习这周所有错词", "读1篇短阅读", "整理5个最常见词", "睡前再快速看一遍"]
+        ]
+      },
+      "阅读看不懂": {
+        summary: "这 7 天以短阅读、生词标记和长难句拆解为主，不要求全篇全懂，先学会把一篇文章看清楚一点。",
+        goals: [
+          "先把短阅读读完一篇",
+          "开始抓文章里的重点句",
+          "边读边标出生词和转折",
+          "看到长句时先拆再读",
+          "做题时学会回原文找答案",
+          "把阅读和拆句连起来",
+          "这周至少读懂几段文章"
+        ],
+        reminders: [
+          "今天先读完，不要一上来就查太多词。",
+          "看不懂时先找转折词和主题句。",
+          "生词不用全查，先挑最影响理解的。",
+          "长句先拆主干，再补细节。",
+          "做题慢一点没关系，先找到依据。",
+          "能说出文章大意，就已经很好了。",
+          "这周重点不是速度，是读懂。"
+        ],
+        tasks: [
+          ["做1篇短阅读", "圈出3个不认识的词", "抄2个长难句", "写1句文章大意"],
+          ["做1篇短阅读", "标出转折词和因果词", "整理3个生词", "翻译1个长句"],
+          ["做1篇短阅读", "找出每段主题句", "抄2个看不懂的句子", "拆1个长难句"],
+          ["做1篇短阅读", "回原文定位2道题", "整理3个高频词组", "翻译2个句子"],
+          ["做1篇短阅读", "圈出作者态度词", "抄2个长难句", "写2句中文总结"],
+          ["做1篇短阅读", "复习前几天的6个生词", "拆2个句子主干", "读一遍全文"],
+          ["做1篇短阅读", "整理这周10个常见生词", "翻译2个长句", "写1句本周收获"]
+        ]
+      },
+      "长难句困难": {
+        summary: "这 7 天主要练拆句、翻译和找主谓宾，每天只处理几句，但每句都看清楚一点。",
+        goals: [
+          "先学会看主干",
+          "把长句拆成短块",
+          "练习找主谓宾",
+          "开始自己翻短句",
+          "同一句能拆也能翻",
+          "回头看前几天拆过的句子",
+          "把拆句流程练熟一点"
+        ],
+        reminders: [
+          "今天只看几句就够了，重点是看清楚。",
+          "先找谓语，再找主语，会容易很多。",
+          "拆不动时，先划掉修饰成分。",
+          "翻译不顺也没关系，先翻主干。",
+          "同一句多看一遍，比刷很多更有用。",
+          "复习旧句子，理解会更稳。",
+          "能拆开句子，就是进步。"
+        ],
+        tasks: [
+          ["抄2个长难句", "给2个句子找主谓宾", "划出从句部分", "翻译1个句子"],
+          ["抄3个长难句", "拆2个句子主干", "圈出连接词", "翻译2个短句块"],
+          ["找3个长句", "给每句标主语和谓语", "删掉修饰成分再读", "翻译1个完整句子"],
+          ["抄2个长难句", "拆出主句和从句", "整理2个连接词", "复习昨天的2句"],
+          ["找2个阅读里的长句", "给句子分块", "翻译2个句子", "大声读一遍拆好的句子"],
+          ["复习前5天的4个句子", "再拆2个新句子", "找主谓宾", "写下1个拆句步骤"],
+          ["挑3个本周最难句子", "重新拆一遍", "翻译2个句子", "整理1条自己的拆句方法"]
+        ]
+      },
+      "写作不会": {
+        summary: "这 7 天以范文积累、仿写和短句输出为主，不追求写长篇，先把句子写出来。",
+        goals: [
+          "先从模仿句子开始",
+          "积累几句能直接用的话",
+          "学会照着范文改写",
+          "开始自己写短句",
+          "把句子连成小段",
+          "复习前几天写过的句子",
+          "这一周先敢写出来"
+        ],
+        reminders: [
+          "先模仿，不用一开始就自己硬写。",
+          "句子短一点也没关系，通顺最重要。",
+          "照着范文改词，就是在练写作。",
+          "今天写出来，比写完美更重要。",
+          "先写3句，也是在进步。",
+          "把旧句子改顺，比重写更轻松。",
+          "这一周先积累可直接用的句子。"
+        ],
+        tasks: [
+          ["看1篇作文范文", "抄3个好句子", "写3句仿写句子", "圈出1个开头句"],
+          ["看1篇范文", "整理3个常用句型", "写3句替换词仿写", "复习昨天的2个句子"],
+          ["抄2个结尾句", "写3句自己的短句", "整理3个连接词", "读一遍你写的句子"],
+          ["看1篇范文", "抄2个转折句", "写1个3句小段落", "改1处用词"],
+          ["整理3个万能表达", "写3句仿写句子", "看1篇范文", "复习前几天的3句"],
+          ["写1个4句小段落", "对照范文改2处", "抄2个好表达", "大声读一遍"],
+          ["复习这周6个好句", "写1个5句小段落", "替换2个词再改写", "圈出你最满意的1句"]
+        ]
+      },
+      "总拖延学不进去": {
+        summary: "这 7 天会把任务压得更轻，每天先完成 3 到 4 个小动作，重点是让你能开始、能做完、能有完成感。",
+        goals: [
+          "今天先坐下来开始",
+          "把任务做得很轻也没关系",
+          "开始连续完成小任务",
+          "让学习不再那么有压力",
+          "今天重点是完成，不是强度",
+          "保持不断线就很好",
+          "这一周先养成开始感"
+        ],
+        reminders: [
+          "先做10分钟，开始了就已经赢了。",
+          "今天做完这几条，就可以收工。",
+          "任务少一点，反而更容易坚持。",
+          "不用补昨天的，先把今天做完。",
+          "能完成就很好，不用贪多。",
+          "哪怕只做了三条，也算认真学了。",
+          "这一周先求稳定，不求拼命。"
+        ],
+        tasks: [
+          ["背10个单词", "读1篇很短的阅读", "整理2个不会的词"],
+          ["背10个单词", "跟读5分钟", "复习昨天的5个词"],
+          ["做1篇短阅读", "圈出2个生词", "抄1个长难句"],
+          ["背8个单词", "看1篇作文范文", "写2句仿写句子"],
+          ["做1篇短阅读", "复习昨天的5个词", "跟读5分钟"],
+          ["背10个单词", "抄1个长难句", "翻译1个短句"],
+          ["复习这周10个词", "读1篇短阅读", "写1句本周收获"]
+        ]
+      }
+    };
+
+    const encouragements = [
+      "今天先完成一点点，也是在认真靠近目标呀。",
+      "不用一下子学很多，能开始就是很好的信号。",
+      "你不是做不到，只是在慢慢把状态找回来。",
+      "和昨天的自己比，有一点点前进就很值得肯定。",
+      "先把今天过好，进步会悄悄积累起来。",
+      "现在的你也值得被温柔对待，不用总是逼自己。",
+      "认真完成今天，就是在给未来的自己铺路。",
+      "小步前进也算前进，你并没有白努力。"
+    ];
+
+    function getFormData() {
+      return {
+        nickname: document.getElementById("nickname").value.trim(),
+        examType: document.getElementById("examType").value,
+        examTime: document.getElementById("examTime").value,
+        studyTime: document.getElementById("studyTime").value,
+        level: document.getElementById("level").value,
+        painPoint: document.getElementById("painPoint").value
+      };
+    }
+
+    function getResultTitle(nickname) {
+      return nickname ? `给${nickname}的7日英语重启计划` : "你的专属7日计划";
+    }
+
+    function getTimeRange(studyTime, painPoint, dayIndex) {
+      const baseMap = {
+        "30分钟以内": 25,
+        "30-60分钟": 45,
+        "1-2小时": 85,
+        "2小时以上": 120
+      };
+
+      const dragMap = [0, 0, 5, 0, 5, 0, 5];
+      const normalMap = [0, 5, 10, 10, 15, 10, 15];
+      const base = baseMap[studyTime] || 45;
+      const offsets = painPoint === "总拖延学不进去" ? dragMap : normalMap;
+      return `${base + offsets[dayIndex]}分钟左右`;
+    }
+
+    function getExamTask(examType, dayIndex) {
+      const taskMap = {
+        "考研英语": [
+          "读一小段真题文章，圈出转折和因果连接词",
+          "挑 2 句长句练主干拆分",
+          "做1道阅读题，回原文找答案句"
+        ],
+        "四六级": [
+          "读1篇短文，划出3个词组",
+          "练5个核心词搭配",
+          "看1段翻译或写作表达并模仿"
+        ],
+        "雅思": [
+          "积累4个话题词",
+          "读1段学术类材料并找主题句",
+          "模仿2句范文表达并替换关键词"
+        ],
+        "其他": [
+          "读1小段英语材料，抓主题和关键词",
+          "积累3个常用表达并造句",
+          "做1个小任务保持手感"
+        ]
+      };
+
+      const pool = taskMap[examType] || taskMap["其他"];
+      return pool[dayIndex % pool.length];
+    }
+
+    function makeAnalysis(data) {
+      const pain = painText[data.painPoint];
+      return `你现在准备的是${data.examType}，距离考试还有${data.examTime}，每天大约能拿出${data.studyTime}来学英语。${levelText[data.level]} ${timeText[data.examTime]} 你现在最卡住的是“${data.painPoint}”，所以这 7 天不会给你很空、很散的任务，而是每天直接告诉你做什么。${pain.summary}${examText[data.examType]}`;
+    }
+
+    function makePlan(data) {
+      const pain = painText[data.painPoint];
+
+      return Array.from({ length: 7 }, (_, index) => {
+        const tasks = [...pain.tasks[index]];
+        const examTask = getExamTask(data.examType, index);
+
+        if (data.painPoint !== "总拖延学不进去" && index % 2 === 1) {
+          tasks[2] = examTask;
+        }
+
+        if (data.painPoint === "总拖延学不进去" && tasks.length < 4 && index % 2 === 1) {
+          tasks.push(examTask);
+        }
+
+        return {
+          day: `Day ${index + 1}`,
+          goal: pain.goals[index],
+          tasks,
+          duration: getTimeRange(data.studyTime, data.painPoint, index),
+          reminder: pain.reminders[index] || encouragements[index % encouragements.length]
+        };
+      });
+    }
+
+    function renderPlan(data) {
+      const analysis = makeAnalysis(data);
+      const planList = makePlan(data);
+      resultTitle.textContent = getResultTitle(data.nickname);
+
+      resultArea.className = "";
+      resultArea.innerHTML = `
+        <div class="analysis">
+          <div class="analysis-badge">给现在的你的一点分析</div>
+          <p>${analysis}</p>
+        </div>
+        <div class="plan-grid">
+          ${planList.map((item) => `
+            <article class="plan-card">
+              <div class="plan-top">
+                <span class="day-tag">${item.day}</span>
+                <span class="duration-tag">${item.duration}</span>
+              </div>
+              <div class="part">
+                <strong>今日目标</strong>
+                <p class="goal-text">${item.goal}</p>
+              </div>
+              <div class="part tasks-block">
+                <strong>学习任务</strong>
+                <ul class="task-list">
+                  ${item.tasks.map((task) => `
+                    <li><span class="task-dot">•</span><span>${task}</span></li>
+                  `).join("")}
+                </ul>
+              </div>
+              <div class="part">
+                <strong>建议时长</strong>
+                <p>${item.duration}</p>
+              </div>
+              <div class="part">
+                <strong>今日提醒</strong>
+                <p class="reminder-text">${item.reminder}</p>
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      `;
+
+      statusText.textContent = "已经生成好啦，可以重新生成，也可以一键复制";
+      regenBtn.disabled = false;
+      copyBtn.disabled = false;
+
+      lastPlan.text = [
+        "7日英语重启计划生成器",
+        "",
+        "专属分析：",
+        analysis,
+        "",
+        ...planList.map((item) => [
+          `${item.day}`,
+          `今日目标：${item.goal}`,
+          `今日任务：${item.tasks.join("；")}`,
+          `建议时长：${item.duration}`,
+          `今日提醒：${item.reminder}`,
+          ""
+        ].join("\n"))
+      ].join("\n");
+    }
+
+    form.addEventListener("submit", function(event) {
+      event.preventDefault();
+      renderPlan(getFormData());
+    });
+
+    regenBtn.addEventListener("click", function() {
+      renderPlan(getFormData());
+    });
+
+    copyBtn.addEventListener("click", async function() {
+      if (!lastPlan.text) {
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(lastPlan.text);
+        copyBtn.textContent = "复制成功";
+        setTimeout(() => {
+          copyBtn.textContent = "一键复制结果";
+        }, 1600);
+      } catch (error) {
+        copyBtn.textContent = "复制失败";
+        setTimeout(() => {
+          copyBtn.textContent = "一键复制结果";
+        }, 1600);
+      }
+    });
+  </script>
+</body>
+</html>
